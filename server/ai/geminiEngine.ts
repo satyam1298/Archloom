@@ -230,7 +230,7 @@ export class GeminiEngine {
     if (!this.apiKey) {
       throw new Error('GEMINI_API_KEY is not configured');
     }
-    return new GoogleGenAI({ apiKey: this.apiKey });
+    return new GoogleGenAI({ apiKey: this.apiKey, httpOptions: { timeout: 25_000 } });
   }
 
   public async testConnection(): Promise<{ ok: boolean; reply: string; model: string }> {
@@ -238,6 +238,7 @@ export class GeminiEngine {
     const interaction = await client.interactions.create({
       model: this.model,
       input: 'Reply with exactly: IDEAFORGE_GEMINI_READY',
+      generation_config: { thinking_level: 'low' },
       store: false,
     });
     return {
@@ -265,6 +266,7 @@ export class GeminiEngine {
       system_instruction:
         'You are an elite AI Venture Architect & Staff Full-Stack Engineer. Output crisp, non-generic, technically grounded JSON matching the schema.',
       input: prompt,
+      generation_config: { thinking_level: 'low' },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -344,6 +346,7 @@ export class GeminiEngine {
         currentScores: existing.scores,
         pivotLens: lens,
       }),
+      generation_config: { thinking_level: 'low' },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -390,6 +393,7 @@ export class GeminiEngine {
         blueprintSummary: idea.blueprint.solutionThesis,
         existingNodes: idea.nodes.map((n) => ({ id: n.id, label: n.label, layer: n.layer, x: n.x, y: n.y })),
       }),
+      generation_config: { thinking_level: 'low' },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -444,6 +448,7 @@ export class GeminiEngine {
         mvpScope: idea.blueprint.mvpScope,
         existingTasks: idea.tasks.map((t) => ({ title: t.title, status: t.status, phase: t.phase })),
       }),
+      generation_config: { thinking_level: 'low' },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -485,6 +490,7 @@ export class GeminiEngine {
       system_instruction: personaInstruction(params.persona),
       input: `${contextHeader}User Question: ${params.message}`,
       ...(params.previousInteractionId ? { previous_interaction_id: params.previousInteractionId } : {}),
+      generation_config: { thinking_level: 'low' },
       stream: true,
       store: true,
     });

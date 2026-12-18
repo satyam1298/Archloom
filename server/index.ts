@@ -11,9 +11,19 @@ db.seedIfEmpty();
 const ai = new AiOrchestrator();
 const app = createApp(db, ai);
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   const status = ai.getStatus();
   console.log(
     `IdeaForge Studio API running on http://localhost:${PORT} [AI Engine: ${status.activeEngine}${status.activeEngine === 'gemini' ? ` (${status.model})` : ''}]`
   );
+});
+
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(
+      `Port ${PORT} is already in use by another process. Stop the other server or set a different PORT in .env.`
+    );
+    process.exit(1);
+  }
+  throw err;
 });
