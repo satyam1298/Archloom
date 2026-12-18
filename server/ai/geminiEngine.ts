@@ -249,7 +249,7 @@ export class GeminiEngine {
     const thinkingLevel = targetModel.includes('flash-lite') ? 'minimal' : 'low';
     const interaction = await client.interactions.create({
       model: targetModel,
-      input: 'Reply with exactly: IDEAFORGE_GEMINI_READY',
+      input: 'Reply with exactly: ARCHLOOM_GEMINI_READY',
       generation_config: { thinking_level: thinkingLevel },
       store: false,
     });

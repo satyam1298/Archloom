@@ -223,7 +223,7 @@ export function App() {
             <Cpu size={18} />
           </div>
           <div>
-            <div className="brand-title">IdeaForge Studio</div>
+            <div className="brand-title">ArchLoom</div>
             <div className="brand-sub">AI Venture & System Lab</div>
           </div>
         </div>
@@ -318,7 +318,7 @@ export function App() {
               </select>
             </>
           ) : (
-            <div className="header-idea-title">IdeaForge Studio</div>
+            <div className="header-idea-title">ArchLoom</div>
           )}
         </div>
 

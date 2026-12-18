@@ -32,7 +32,7 @@ after(async () => {
   db.db.close();
 });
 
-describe('IdeaForge Studio Full-Stack API', () => {
+describe('ArchLoom Full-Stack API', () => {
   it('seeds starter ideas and supports search and stage filtering', async () => {
     const res = await fetch(`${baseUrl}/api/ideas`);
     assert.equal(res.status, 200);

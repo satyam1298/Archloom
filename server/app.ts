@@ -77,7 +77,7 @@ export function createApp(db: IdeaDatabase, ai = new AiOrchestrator()): express.
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
       ok: true,
-      service: 'IdeaForge Studio API',
+      service: 'ArchLoom API',
       ai: ai.getStatus(),
       timestamp: new Date().toISOString(),
     });

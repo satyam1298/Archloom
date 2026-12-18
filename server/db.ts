@@ -56,7 +56,7 @@ export interface GeneratedIdeaBundle {
 export class IdeaDatabase {
   public readonly db: DatabaseSync;
 
-  constructor(dbPath = process.env.DB_PATH || './data/ideaforge.db') {
+  constructor(dbPath = process.env.DB_PATH || './data/archloom.db') {
     if (dbPath !== ':memory:') {
       const resolvedDir = path.dirname(path.resolve(dbPath));
       fs.mkdirSync(resolvedDir, { recursive: true });

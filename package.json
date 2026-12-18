@@ -1,9 +1,9 @@
 {
-  "name": "ideaforge-studio",
+  "name": "archloom",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "IdeaForge Studio — Full-Stack AI Creative Idea, Architecture & Execution Studio powered by Gemini Interactions API and SQLite",
+  "description": "ArchLoom — Full-Stack AI Creative Idea, Architecture & Execution Studio powered by Gemini Interactions API and SQLite",
   "scripts": {
     "dev": "concurrently -n API,WEB -c cyan,magenta \"tsx watch server/index.ts\" \"vite\"",
     "dev:server": "tsx watch server/index.ts",
