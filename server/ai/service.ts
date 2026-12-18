@@ -9,7 +9,7 @@ import type {
   ViabilityScores,
 } from '../../shared/types.js';
 import type { GeneratedIdeaBundle } from '../db.js';
-import { AVAILABLE_GEMINI_MODELS, GeminiEngine } from './geminiEngine.js';
+import { AVAILABLE_GEMINI_MODELS, DEFAULT_GEMINI_MODEL, GeminiEngine } from './geminiEngine.js';
 import {
   buildLocalCopilotReply,
   generateIdeaLocally,
@@ -67,6 +67,17 @@ export class AiOrchestrator {
         const bundle = await this.gemini.generateIdeaBundle(input);
         return { bundle };
       } catch (err) {
+        if (this.gemini.getModel() !== DEFAULT_GEMINI_MODEL) {
+          try {
+            const bundle = await this.gemini.generateIdeaBundle(input, DEFAULT_GEMINI_MODEL);
+            return {
+              bundle,
+              fallbackReason: `Switched to ${DEFAULT_GEMINI_MODEL} after ${this.gemini.getModel()} failed`,
+            };
+          } catch {
+            // Fall through to local engine
+          }
+        }
         const reason = err instanceof Error ? err.message : 'Gemini request failed';
         return { bundle: generateIdeaLocally(input), fallbackReason: reason };
       }
@@ -167,6 +178,22 @@ export class AiOrchestrator {
         const res = await this.gemini.streamCopilotReply(params);
         return { ...res, engine: 'gemini' };
       } catch (err) {
+        if (this.gemini.getModel() !== DEFAULT_GEMINI_MODEL) {
+          try {
+            const res = await this.gemini.streamCopilotReply({
+              ...params,
+              previousInteractionId: null,
+              modelOverride: DEFAULT_GEMINI_MODEL,
+            });
+            return {
+              ...res,
+              engine: 'gemini',
+              fallbackReason: `Auto-switched to ${DEFAULT_GEMINI_MODEL}`,
+            };
+          } catch {
+            // Fall through to local stream
+          }
+        }
         const reason = err instanceof Error ? err.message : 'Gemini streaming failed';
         const localText = buildLocalCopilotReply(params.idea, params.persona, params.message);
         await streamStringChunks(localText, params.onDelta);

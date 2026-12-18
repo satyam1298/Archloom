@@ -44,8 +44,13 @@ export function App() {
     maskedKey: null,
     activeEngine: 'local-studio',
     preferredEngine: 'auto',
-    model: 'gemini-3.8-flash',
-    availableModels: ['gemini-3.8-flash', 'gemini-3.1-pro-preview', 'gemini-3.5-flash-lite'],
+    model: 'gemini-3.5-flash-lite',
+    availableModels: [
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-3.1-pro-preview',
+    ],
   });
 
   const [search, setSearch] = useState('');

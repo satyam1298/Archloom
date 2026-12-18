@@ -11,10 +11,13 @@ import type {
 import type { GeneratedIdeaBundle } from '../db.js';
 
 export const AVAILABLE_GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
   'gemini-3.8-flash',
   'gemini-3.1-pro-preview',
-  'gemini-3.5-flash-lite',
 ];
+
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const IDEA_BUNDLE_JSON_SCHEMA = {
   type: 'object',
@@ -198,9 +201,16 @@ export class GeminiEngine {
   private apiKey: string;
   private model: string;
 
-  constructor(apiKey = process.env.GEMINI_API_KEY || '', model = process.env.GEMINI_MODEL || 'gemini-3.8-flash') {
+  constructor(
+    apiKey = process.env.GEMINI_API_KEY || '',
+    model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL
+  ) {
     this.apiKey = apiKey.trim();
-    this.model = model.trim() || 'gemini-3.8-flash';
+    this.model = model.trim() || DEFAULT_GEMINI_MODEL;
+  }
+
+  private getThinkingLevel(): 'minimal' | 'low' {
+    return this.model.includes('flash-lite') ? 'minimal' : 'low';
   }
 
   public isConfigured(): boolean {
@@ -233,23 +243,30 @@ export class GeminiEngine {
     return new GoogleGenAI({ apiKey: this.apiKey, httpOptions: { timeout: 25_000 } });
   }
 
-  public async testConnection(): Promise<{ ok: boolean; reply: string; model: string }> {
+  public async testConnection(modelOverride?: string): Promise<{ ok: boolean; reply: string; model: string }> {
     const client = this.getClient();
+    const targetModel = modelOverride || this.model;
+    const thinkingLevel = targetModel.includes('flash-lite') ? 'minimal' : 'low';
     const interaction = await client.interactions.create({
-      model: this.model,
+      model: targetModel,
       input: 'Reply with exactly: IDEAFORGE_GEMINI_READY',
-      generation_config: { thinking_level: 'low' },
+      generation_config: { thinking_level: thinkingLevel },
       store: false,
     });
     return {
       ok: true,
       reply: interaction.output_text || 'Connected',
-      model: this.model,
+      model: targetModel,
     };
   }
 
-  public async generateIdeaBundle(input: GenerateIdeaInput): Promise<GeneratedIdeaBundle> {
+  public async generateIdeaBundle(
+    input: GenerateIdeaInput,
+    modelOverride?: string
+  ): Promise<GeneratedIdeaBundle> {
     const client = this.getClient();
+    const targetModel = modelOverride || this.model;
+    const thinkingLevel = targetModel.includes('flash-lite') ? 'minimal' : 'low';
     const prompt = [
       `Transform this creative software/startup spark into a complete, deeply practical full-stack product blueprint, system architecture graph, and 4-week execution roadmap.`,
       `User Idea Spark: "${input.prompt}"`,
@@ -262,11 +279,11 @@ export class GeminiEngine {
       .join('\n');
 
     const interaction = await client.interactions.create({
-      model: this.model,
+      model: targetModel,
       system_instruction:
         'You are an elite AI Venture Architect & Staff Full-Stack Engineer. Output crisp, non-generic, technically grounded JSON matching the schema.',
       input: prompt,
-      generation_config: { thinking_level: 'low' },
+      generation_config: { thinking_level: thinkingLevel },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -346,7 +363,7 @@ export class GeminiEngine {
         currentScores: existing.scores,
         pivotLens: lens,
       }),
-      generation_config: { thinking_level: 'low' },
+      generation_config: { thinking_level: this.getThinkingLevel() },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -393,7 +410,7 @@ export class GeminiEngine {
         blueprintSummary: idea.blueprint.solutionThesis,
         existingNodes: idea.nodes.map((n) => ({ id: n.id, label: n.label, layer: n.layer, x: n.x, y: n.y })),
       }),
-      generation_config: { thinking_level: 'low' },
+      generation_config: { thinking_level: this.getThinkingLevel() },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -448,7 +465,7 @@ export class GeminiEngine {
         mvpScope: idea.blueprint.mvpScope,
         existingTasks: idea.tasks.map((t) => ({ title: t.title, status: t.status, phase: t.phase })),
       }),
-      generation_config: { thinking_level: 'low' },
+      generation_config: { thinking_level: this.getThinkingLevel() },
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -479,18 +496,21 @@ export class GeminiEngine {
     message: string;
     previousInteractionId: string | null;
     onDelta: (chunk: string) => void;
+    modelOverride?: string;
   }): Promise<{ fullText: string; interactionId: string | null; tokensUsed: number }> {
     const client = this.getClient();
+    const targetModel = params.modelOverride || this.model;
+    const thinkingLevel = targetModel.includes('flash-lite') ? 'minimal' : 'low';
     const contextHeader = params.previousInteractionId
       ? ''
       : `Project Context:\nTitle: ${params.idea.title}\nTagline: ${params.idea.tagline}\nProblem: ${params.idea.blueprint.problem}\nSolution: ${params.idea.blueprint.solutionThesis}\nTech Stack: ${params.idea.blueprint.techStack.join(', ')}\nMVP Scope: ${params.idea.blueprint.mvpScope.join(' | ')}\nArchitecture Nodes: ${params.idea.nodes.map((n) => `${n.label} [${n.layer}]`).join(', ')}\n\n`;
 
     const stream = await client.interactions.create({
-      model: this.model,
+      model: targetModel,
       system_instruction: personaInstruction(params.persona),
       input: `${contextHeader}User Question: ${params.message}`,
       ...(params.previousInteractionId ? { previous_interaction_id: params.previousInteractionId } : {}),
-      generation_config: { thinking_level: 'low' },
+      generation_config: { thinking_level: thinkingLevel },
       stream: true,
       store: true,
     });
